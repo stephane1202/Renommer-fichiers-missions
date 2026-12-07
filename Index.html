@@ -1,1 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssistRenommageMission V2.1</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f6f8;
+    padding:20px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,.1);
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:6px;
+    background:#0066cc;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#004ea3;
+}
+
+.resultat{
+    margin-top:15px;
+    padding:12px;
+    border:1px solid #ddd;
+    border-radius:8px;
+}
+
+.nom-final{
+    color:#008000;
+    font-weight:bold;
+    margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>AssistRenommageMission V2.1</h1>
+
+<p>
+Sélectionne un ou plusieurs fichiers PDF de mission (_fr_0.pdf)
+</p>
+
+<input
+type="file"
+id="pdfFiles"
+multiple
+accept=".pdf">
+
+<br><br>
+
+<button id="analyserBtn">
+Analyser
+</button>
+
+<hr>
+
+<div id="resultats"></div>
+
+</div>
+
+https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.jsscript>
+
+<script>
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js';
+
+document
+.getElementById('analyserBtn')
+.addEventListener('click', analyser);
+
+async function analyser(){
+
+    const fichiers =
+    document.getElementById('pdfFiles').files;
+
+    const zone =
+    document.getElementById('resultats');
+
+    zone.innerHTML='';
+
+    for(const fichier of fichiers){
+
+        if(!fichier.name.endsWith('_fr_0.pdf')){
+            continue;
+        }
+
+        const texte =
+        await lirePDF(fichier);
+
+        const numero =
+        extraireNumero(fichier.name);
+
+        const type =
+        extraireTypeMission(texte);
+
+        const date =
+        extraireDateCourrier(texte);
+
+        const assure =
+        extraireAssure(texte);
+
+        const commune =
+        extraireCommune(texte);
+
+        const nomFinal =
+        construireNom(
+            type,
+            date,
+            numero,
+            assure.nom,
+            assure.prenom,
+            commune
+        );
+
+        const bloc =
+        document.createElement('div');
+
+        bloc.className='resultat';
+
+        bloc.innerHTML=`
+        <b>${fichier.name}</b><br>
+        Numéro : ${numero}<br>
+        Type : ${type || '(aucun)'}<br>
+        Date : ${date}<br>
+        Assuré : ${assure.nom} ${assure.prenom}<br>
+        Commune : ${commune}<br>
+
+        <div class="nom-final">
+        ${nomFinal}
+        </div>
+        `;
+
+        zone.appendChild(bloc);
+    }
+}
+
+async function lirePDF(file){
+
+    const buffer =
+    await file.arrayBuffer();
+
+    const pdf =
+    await pdfjsLib.getDocument({
+        data:buffer
+    }).promise;
+
+    let texte='';
+
+    for(let i=1;i<=pdf.numPages;i++){
+
+        const page =
+        await pdf.getPage(i);
+
+        const contenu =
+        await page.getTextContent();
+
+        texte += contenu.items
+        .map(item=>item.str)
+        .join(' ');
+
+        texte += '\n';
+    }
+
+    return texte;
+}
+
+function extraireNumero(nom){
+
+    const match =
+    nom.match(/du_(.*?)_fr_0\.pdf/i);
+
+    return match ? match[1] : '';
+}
+
+function extraireTypeMission(texte){
+
+    const bloc =
+    texte.match(/Remarque[\s\S]{0,500}/i);
+
+    if(!bloc){
+        return '';
+    }
+
+    const contenu =
+    bloc[0].toUpperCase();
+
+    if(contenu.includes('SOD')){
+        return 'SOD';
+    }
+
+    if(contenu.includes('RAD')){
+        return 'RAD';
+    }
+
+    return '';
+}
+
+function extraireDateCourrier(texte){
+
+    const mois = {
+        janvier:'01',
+        fevrier:'02',
+        février:'02',
+        mars:'03',
+        avril:'04',
+        mai:'05',
+        juin:'06',
+        juillet:'07',
+        aout:'08',
+        août:'08',
+        septembre:'09',
+        octobre:'10',
+        novembre:'11',
+        decembre:'12',
+        décembre:'12'
+    };
+
+    const match =
+    texte.match(
+      /[A-Za-zÀ-ÿ-]+,\s*le\s*(\d{1,2})\s+([A-Za-zÀ-ÿ]+)\s+\d{4}/i
+    );
+
+    if(!match){
+        return '00-00';
+    }
+
+    const jour =
+    match[1].padStart(2,'0');
+
+    const moisTexte =
+    match[2].toLowerCase();
+
+    return `${jour}-${mois[moisTexte] || '00'}`;
+}
+
+function extraireAssure(texte){
+
+    let nom='INCONNU';
+    let prenom='Inconnu';
+
+    const nomMatch =
+    texte.match(
+    /Contact principal[\s\S]*?Nom\s*:\s*([A-Z\- ]+)/i
+    );
+
+    const prenomMatch =
+    texte.match(
+    /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)/i
+    );
+
+    if(nomMatch){
+        nom = nomMatch[1].trim();
+    }
+
+    if(prenomMatch){
+        prenom =
+        capitaliser(prenomMatch[1]);
+    }
+
+    return {
+        nom,
+        prenom
+    };
+}
+
+function extraireCommune(texte){
+
+    const match =
+    texte.match(
+      /BE-\d+\s+([A-Z\-]+)/i
+    );
+
+    if(!match){
+        return 'Commune';
+    }
+
+    return match[1]
+    .toLowerCase()
+    .split('-')
+    .map(
+        mot =>
+        mot.charAt(0).toUpperCase() +
+        mot.slice(1)
+    )
+    .join('-');
+}
+
+function construireNom(
+type,
+date,
+numero,
+nom,
+prenom,
+commune){
+
+    const prefixe =
+    type ? `${type}-` : '';
+
+    return `${prefixe}${date}-${numero}-${nom} ${prenom}-${commune}.pdf`;
+}
+
+function capitaliser(txt){
+
+    return txt.charAt(0).toUpperCase() +
+           txt.slice(1).toLowerCase();
+}
+
+</script>
+
+</body>
+</html>
 
