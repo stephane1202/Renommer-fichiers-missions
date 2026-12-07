@@ -156,9 +156,15 @@ async function analyser(){
             bloc.className = "resultat";
 
             bloc.innerHTML = `
-<div class="nom-final">
+<div class="nom-final" id="nomGenere">
 ${nomFinal}
 </div>
+
+<br>
+
+<button onclick="copierNom(this)">
+📋 Copier le nom
+</button>
 `;
 
             zone.appendChild(bloc);
@@ -348,6 +354,25 @@ commune){
 }
 
 function capitaliser(txt){
+    function copierNom(bouton){
+
+    const nom =
+    bouton.parentElement
+    .querySelector('.nom-final')
+    .innerText;
+
+    navigator.clipboard.writeText(nom);
+
+    bouton.innerText =
+    "✅ Nom copié";
+
+    setTimeout(() => {
+
+        bouton.innerText =
+        "📋 Copier le nom";
+
+    },2000);
+}
 
     return txt.charAt(0).toUpperCase() +
            txt.slice(1).toLowerCase();
