@@ -122,6 +122,8 @@ async function analyser(){
 
             const texte =
             await lirePDF(fichier);
+            console.log(texte);
+
 
             const numero =
             extraireNumero(fichier.name);
@@ -281,40 +283,38 @@ function extraireDateCourrier(texte){
 
 function extraireAssure(texte){
 
-    let nom='INCONNU';
-    let prenom='Inconnu';
+    let nom = "INCONNU";
+    let prenom = "Inconnu";
 
     const blocContact =
-    texte.match(
-      /Contact principal[\s\S]{0,400}/i
-    );
+        texte.match(
+            /Contact principal([\s\S]*?)Contrat/i
+        );
 
     if(blocContact){
 
-        const contenu = blocContact[0];
+        const bloc = blocContact[1];
 
         const nomMatch =
-        contenu.match(
-          /Nom\s*:\s*([A-Z\- ]+)/i
-        );
+            bloc.match(/Nom\s*:\s*([^\n\r]+)/i);
 
         const prenomMatch =
-        contenu.match(
-          /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)/i
-        );
+            bloc.match(/Prénom\s*:\s*([^\n\r]+)/i);
 
         if(nomMatch){
-            nom =
-            nomMatch[1]
-            .replace(/\s+/g,' ')
-            .trim();
+            nom = nomMatch[1]
+                .replace(/Prénom.*/i,'')
+                .trim()
+                .toUpperCase();
         }
 
         if(prenomMatch){
+            prenom = prenomMatch[1]
+                .trim();
+
             prenom =
-            capitaliser(
-              prenomMatch[1]
-            );
+                prenom.charAt(0).toUpperCase() +
+                prenom.slice(1).toLowerCase();
         }
     }
 
