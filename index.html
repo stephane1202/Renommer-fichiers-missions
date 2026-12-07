@@ -156,17 +156,10 @@ async function analyser(){
             bloc.className = "resultat";
 
             bloc.innerHTML = `
-                <b>${fichier.name}</b><br>
-                Numéro : ${numero}<br>
-                Type : ${type || "Aucun"}<br>
-                Date : ${date}<br>
-                Assuré : ${assure.nom} ${assure.prenom}<br>
-                Commune : ${commune}<br>
-
-                <div class="nom-final">
-                    ${nomFinal}
-                </div>
-            `;
+<div class="nom-final">
+${nomFinal}
+</div>
+`;
 
             zone.appendChild(bloc);
         }
@@ -286,36 +279,30 @@ function extraireAssure(texte){
     let nom = "INCONNU";
     let prenom = "Inconnu";
 
-    const blocContact =
-        texte.match(
-            /Contact principal([\s\S]*?)Contrat/i
+    const nomMatch =
+    texte.match(
+      /Contact principal[\s\S]*?Nom\s*:\s*([A-Z\- ]+?)\s*Prénom/i
+    );
+
+    const prenomMatch =
+    texte.match(
+      /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)\s*Téléphone/i
+    );
+
+    if(nomMatch){
+        nom =
+        nomMatch[1]
+        .replace(/\s+/g,' ')
+        .trim()
+        .toUpperCase();
+    }
+
+    if(prenomMatch){
+        prenom =
+        capitaliser(
+            prenomMatch[1]
+            .trim()
         );
-
-    if(blocContact){
-
-        const bloc = blocContact[1];
-
-        const nomMatch =
-            bloc.match(/Nom\s*:\s*([^\n\r]+)/i);
-
-        const prenomMatch =
-            bloc.match(/Prénom\s*:\s*([^\n\r]+)/i);
-
-        if(nomMatch){
-            nom = nomMatch[1]
-                .replace(/Prénom.*/i,'')
-                .trim()
-                .toUpperCase();
-        }
-
-        if(prenomMatch){
-            prenom = prenomMatch[1]
-                .trim();
-
-            prenom =
-                prenom.charAt(0).toUpperCase() +
-                prenom.slice(1).toLowerCase();
-        }
     }
 
     return {
