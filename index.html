@@ -65,6 +65,7 @@ accept=".pdf">
 
 <button id="analyserBtn">
 Analyser
+console.log("Analyse démarrée");
 </button>
 
 <hr>
@@ -73,16 +74,25 @@ Analyser
 
 </div>
 
-https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.jsscript>
+<script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 
 <script>
 
-if(typeof pdfjsLib === "undefined"){
-    alert("PDF.js n'a pas été chargé.");
-}
+window.addEventListener("load", () => {
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    if (typeof pdfjsLib === "undefined") {
+        document.getElementById('resultats').innerHTML = `
+            <div class="resultat">
+                <b>Erreur :</b> PDF.js n'a pas été chargé.
+            </div>
+        `;
+        return;
+    }
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+
+});
 
 document
 .getElementById('analyserBtn')
@@ -107,9 +117,9 @@ async function analyser(){
 
         for(const fichier of fichiers){
 
-            if(!fichier.name.toLowerCase().endsWith('_fr_0.pdf')){
-                continue;
-            }
+    if(!fichier.name.toLowerCase().endsWith('_fr_0.pdf')){
+        continue;
+    }
 
             const texte =
             await lirePDF(fichier);
