@@ -64,8 +64,7 @@ accept=".pdf">
 <br><br>
 
 <button id="analyserBtn">
-Analyser
-console.log("Analyse démarrée");
+Analyser console.log("Analyse démarrée");
 </button>
 
 <hr>
@@ -282,26 +281,41 @@ function extraireDateCourrier(texte){
 
 function extraireAssure(texte){
 
-    let nom = "INCONNU";
-    let prenom = "Inconnu";
+    let nom='INCONNU';
+    let prenom='Inconnu';
 
-    const nomMatch =
+    const blocContact =
     texte.match(
-    /Contact principal[\s\S]*?Nom\s*:\s*([A-Z\- ]+)/i
+      /Contact principal[\s\S]{0,400}/i
     );
 
-    const prenomMatch =
-    texte.match(
-    /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)/i
-    );
+    if(blocContact){
 
-    if(nomMatch){
-        nom = nomMatch[1].trim();
-    }
+        const contenu = blocContact[0];
 
-    if(prenomMatch){
-        prenom =
-        capitaliser(prenomMatch[1]);
+        const nomMatch =
+        contenu.match(
+          /Nom\s*:\s*([A-Z\- ]+)/i
+        );
+
+        const prenomMatch =
+        contenu.match(
+          /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)/i
+        );
+
+        if(nomMatch){
+            nom =
+            nomMatch[1]
+            .replace(/\s+/g,' ')
+            .trim();
+        }
+
+        if(prenomMatch){
+            prenom =
+            capitaliser(
+              prenomMatch[1]
+            );
+        }
     }
 
     return {
