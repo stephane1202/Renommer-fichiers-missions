@@ -163,7 +163,35 @@ ${nomFinal}
 <br>
 
 <button onclick="copierNom(this)">
-📋 Copier le nom
+  const nom = document
+        .querySelector(".nom-final")
+        .textContent
+        .trim();
+
+    try{
+
+        await navigator.clipboard.writeText(nom);
+
+        bouton.textContent =
+        "✅ Nom copié";
+
+        setTimeout(() => {
+            bouton.textContent =
+📋 Copier le nomasync function copierNom(bouton){
+
+  
+            "📋 Copier le nom";
+        }, 2000);
+
+    }catch(err){
+
+        prompt(
+            "Copier manuellement ce nom :",
+            nom
+        );
+    }
+}
+
 </button>
 `;
 
