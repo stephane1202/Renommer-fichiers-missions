@@ -2,58 +2,53 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AssistRenommageMission V2.2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssistRenommageMission V3</title>
 
 <style>
 body{
     font-family:Arial,sans-serif;
-    background:#f4f6f8;
+    background:#f5f6f8;
     padding:20px;
 }
 
-.container{
-    max-width:1000px;
+main{
+    max-width:900px;
     margin:auto;
-    background:white;
+    background:#fff;
     padding:20px;
     border-radius:10px;
-    box-shadow:0 0 10px rgba(0,0,0,.1);
 }
 
 button{
-    padding:12px 20px;
+    padding:10px 16px;
     border:none;
-    border-radius:6px;
     background:#0066cc;
-    color:white;
+    color:#fff;
+    border-radius:6px;
     cursor:pointer;
 }
 
 .resultat{
     margin-top:15px;
-    padding:12px;
+    padding:15px;
     border:1px solid #ddd;
     border-radius:8px;
 }
 
 .nom-final{
-    color:green;
     font-weight:bold;
-    margin-top:10px;
+    color:green;
+    word-break:break-all;
 }
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<main>
 
-<h1>AssistRenommageMission V2.2</h1>
-
-<p>
-Sélectionne un fichier PDF de mission (_fr_0.pdf)
-</p>
+<h1>AssistRenommageMission V3</h1>
 
 <input
 type="file"
@@ -71,59 +66,48 @@ Analyser
 
 <div id="resultats"></div>
 
-</div>
+</main>
 
 <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 
 <script>
 
-window.addEventListener("load", () => {
-
-    if (typeof pdfjsLib === "undefined") {
-        document.getElementById('resultats').innerHTML = `
-            <div class="resultat">
-                <b>Erreur :</b> PDF.js n'a pas été chargé.
-            </div>
-        `;
-        return;
-    }
-
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-
-});
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
 document
-.getElementById('analyserBtn')
-.addEventListener('click', analyser);
+.getElementById("analyserBtn")
+.addEventListener("click", analyser);
 
 async function analyser(){
 
-    try{
+    const fichiers =
+    document.getElementById("pdfFiles").files;
 
-        const fichiers =
-        document.getElementById('pdfFiles').files;
+    const zone =
+    document.getElementById("resultats");
 
-        if(fichiers.length === 0){
-            alert("Aucun fichier sélectionné.");
-            return;
+    zone.innerHTML = "";
+
+    if(fichiers.length === 0){
+        alert("Aucun fichier sélectionné.");
+        return;
+    }
+
+    for(const fichier of fichiers){
+
+        if(
+            !fichier.name
+            .toLowerCase()
+            .endsWith("_fr_0.pdf")
+        ){
+            continue;
         }
 
-        const zone =
-        document.getElementById('resultats');
-
-        zone.innerHTML = "";
-
-        for(const fichier of fichiers){
-
-    if(!fichier.name.toLowerCase().endsWith('_fr_0.pdf')){
-        continue;
-    }
+        try{
 
             const texte =
             await lirePDF(fichier);
-            console.log(texte);
-
 
             const numero =
             extraireNumero(fichier.name);
@@ -132,80 +116,28 @@ async function analyser(){
             extraireTypeMission(texte);
 
             const date =
-            extraireDateCourrier(texte);
-
-            const assure =
-            extraireAssure(texte);
-
-            const commune =
-            extraireCommune(texte);
+            extraireDate(texte);
 
             const nomFinal =
             construireNom(
                 type,
                 date,
-                numero,
-                assure.nom,
-                assure.prenom,
-                commune
+                numero
             );
 
-            const bloc =
-            document.createElement("div");
+            afficherResultat(
+                zone,
+                nomFinal
+            );
 
-            bloc.className = "resultat";
+        }catch(e){
 
-            bloc.innerHTML = `
-<div class="nom-final" id="nomGenere">
-${nomFinal}
-</div>
-
-<br>
-
-<button onclick="copierNom(this)">
-  const nom = document
-        .querySelector(".nom-final")
-        .textContent
-        .trim();
-
-    try{
-
-        await navigator.clipboard.writeText(nom);
-
-        bouton.textContent =
-        "✅ Nom copié";
-
-        setTimeout(() => {
-            bouton.textContent =
-📋 Copier le nomasync function copierNom(bouton){
-
-  
-            "📋 Copier le nom";
-        }, 2000);
-
-    }catch(err){
-
-        prompt(
-            "Copier manuellement ce nom :",
-            nom
-        );
-    }
-}
-
-</button>
-`;
-
-            zone.appendChild(bloc);
+            afficherErreur(
+                zone,
+                fichier.name,
+                e.message
+            );
         }
-
-    }catch(err){
-
-        alert(
-            "Erreur : " +
-            err.message
-        );
-
-        console.error(err);
     }
 }
 
@@ -216,12 +148,16 @@ async function lirePDF(file){
 
     const pdf =
     await pdfjsLib.getDocument({
-        data: buffer
+        data:buffer
     }).promise;
 
     let texte = "";
 
-    for(let i=1;i<=pdf.numPages;i++){
+    for(
+        let i=1;
+        i<=pdf.numPages;
+        i++
+    ){
 
         const page =
         await pdf.getPage(i);
@@ -241,16 +177,20 @@ async function lirePDF(file){
 
 function extraireNumero(nom){
 
-    const match =
-    nom.match(/du_(.*?)_fr_0\.pdf/i);
+    const m =
+    nom.match(
+      /du_(.*?)_fr_0\.pdf/i
+    );
 
-    return match ? match[1] : "";
+    return m ? m[1] : "";
 }
 
 function extraireTypeMission(texte){
 
     const bloc =
-    texte.match(/Remarque[\s\S]{0,800}/i);
+    texte.match(
+      /Remarque[\s\S]{0,800}/i
+    );
 
     if(!bloc){
         return "";
@@ -270,7 +210,7 @@ function extraireTypeMission(texte){
     return "";
 }
 
-function extraireDateCourrier(texte){
+function extraireDate(texte){
 
     const mois = {
         janvier:"01",
@@ -290,120 +230,116 @@ function extraireDateCourrier(texte){
         decembre:"12"
     };
 
-    const match =
+    const m =
     texte.match(
-    /[A-Za-zÀ-ÿ-]+,\s*le\s*(\d{1,2})\s+([A-Za-zÀ-ÿ]+)\s+\d{4}/i
+     /[A-Za-zÀ-ÿ-]+,\s*le\s*(\d{1,2})\s+([A-Za-zÀ-ÿ]+)\s+\d{4}/i
     );
 
-    if(!match){
+    if(!m){
         return "00-00";
     }
 
     const jour =
-    match[1].padStart(2,"0");
+    m[1].padStart(2,"0");
 
-    const moisTexte =
-    match[2].toLowerCase();
+    const moisTxt =
+    m[2].toLowerCase();
 
-    return `${jour}-${mois[moisTexte] || "00"}`;
-}
-
-function extraireAssure(texte){
-
-    let nom = "INCONNU";
-    let prenom = "Inconnu";
-
-    const nomMatch =
-    texte.match(
-      /Contact principal[\s\S]*?Nom\s*:\s*([A-Z\- ]+?)\s*Prénom/i
-    );
-
-    const prenomMatch =
-    texte.match(
-      /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)\s*Téléphone/i
-    );
-
-    if(nomMatch){
-        nom =
-        nomMatch[1]
-        .replace(/\s+/g,' ')
-        .trim()
-        .toUpperCase();
-    }
-
-    if(prenomMatch){
-        prenom =
-        capitaliser(
-            prenomMatch[1]
-            .trim()
-        );
-    }
-
-    return {
-        nom,
-        prenom
-    };
-}
-
-function extraireCommune(texte){
-
-    const match =
-    texte.match(
-    /BE-\d+\s+([A-Z\-]+)/i
-    );
-
-    if(!match){
-        return "Commune";
-    }
-
-    return match[1]
-    .toLowerCase()
-    .split('-')
-    .map(
-        mot =>
-        mot.charAt(0).toUpperCase() +
-        mot.slice(1)
-    )
-    .join('-');
+    return `${jour}-${mois[moisTxt] || "00"}`;
 }
 
 function construireNom(
 type,
 date,
-numero,
+numero
+){
+
+    return (
+      (type ? type + "-" : "") +
+      date +
+      "-" +
+      numero
+    );
+}
+
+function afficherResultat(
+zone,
+nomFinal
+){
+
+    const bloc =
+    document.createElement("div");
+
+    bloc.className =
+    "resultat";
+
+    bloc.innerHTML = `
+        <div class="nom-final">
+            ${nomFinal}
+        </div>
+
+        <br>
+
+        <button>
+            📋 Copier le nom
+        </button>
+    `;
+
+    const bouton =
+    bloc.querySelector("button");
+
+    bouton.addEventListener(
+        "click",
+        async () => {
+
+            try{
+
+                await navigator
+                .clipboard
+                .writeText(
+                    nomFinal
+                );
+
+                bouton.textContent =
+                "✅ Copié";
+
+                setTimeout(() => {
+
+                    bouton.textContent =
+                    "📋 Copier le nom";
+
+                }, 2000);
+
+            }catch(e){
+
+                window.prompt(
+                  "Copiez ce texte :",
+                  nomFinal
+                );
+            }
+
+        }
+    );
+
+    zone.appendChild(bloc);
+}
+
+function afficherErreur(
+zone,
 nom,
-prenom,
-commune){
+message
+){
 
-    const prefixe =
-    type ? `${type}-` : "";
+    const bloc =
+    document.createElement("div");
 
-    return `${prefixe}${date}-${numero}-${nom} ${prenom}-${commune}.pdf`;
-}
+    bloc.className =
+    "resultat";
 
-function capitaliser(txt){
-    function copierNom(bouton){
+    bloc.innerHTML =
+    `<b>${nom}</b><br>${message}`;
 
-    const nom =
-    bouton.parentElement
-    .querySelector('.nom-final')
-    .innerText;
-
-    navigator.clipboard.writeText(nom);
-
-    bouton.innerText =
-    "✅ Nom copié";
-
-    setTimeout(() => {
-
-        bouton.innerText =
-        "📋 Copier le nom";
-
-    },2000);
-}
-
-    return txt.charAt(0).toUpperCase() +
-           txt.slice(1).toLowerCase();
+    zone.appendChild(bloc);
 }
 
 </script>
