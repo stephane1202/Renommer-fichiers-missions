@@ -454,6 +454,13 @@ tiers
 }
 const tiers =
 extraireTiers(texte);
+alert(
+"TEXTE TROUVÉ POUR LE TIERS :\n\n" +
+texte.match(
+ /(Partie impliquée|Tiers|Partie adverse)[\s\S]{0,1000}/i
+)?.[0]
+);
+
 
 function afficherResultat(
 zone,
