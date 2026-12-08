@@ -264,6 +264,68 @@ function extraireDate(texte){
     return `${jour}-${mois[moisTxt] || "00"}`;
 }
 
+function extraireAssure(texte){
+
+    let nom = "INCONNU";
+    let prenom = "Inconnu";
+
+    const nomMatch =
+    texte.match(
+        /Contact principal[\s\S]*?Nom\s*:\s*([A-Z\- ]+?)\s*Prénom/i
+    );
+
+    const prenomMatch =
+    texte.match(
+        /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)\s*Téléphone/i
+    );
+
+    if(nomMatch){
+        nom =
+        nomMatch[1]
+        .replace(/\s+/g,' ')
+        .trim()
+        .toUpperCase();
+    }
+
+    if(prenomMatch){
+
+        prenom =
+        prenomMatch[1]
+        .trim();
+
+        prenom =
+        prenom.charAt(0).toUpperCase() +
+        prenom.slice(1).toLowerCase();
+    }
+
+    return {
+        nom,
+        prenom
+    };
+}
+
+function extraireCommune(texte){
+
+    const match =
+    texte.match(
+        /BE-\d+\s+([A-Z\-]+)/i
+    );
+
+    if(!match){
+        return "Commune";
+    }
+
+    return match[1]
+    .toLowerCase()
+    .split('-')
+    .map(
+        mot =>
+        mot.charAt(0).toUpperCase() +
+        mot.slice(1)
+    )
+    .join('-');
+}
+
 function construireNom(
 type,
 date,
