@@ -401,10 +401,11 @@ date,
 numero,
 nom,
 prenom,
-commune
+commune,
+tiers
 ){
 
-    return (
+    let resultat =
         (type ? type + "-" : "") +
         date +
         "-" +
@@ -414,11 +415,45 @@ commune
         " " +
         prenom +
         "-" +
-        commune +
-        ".pdf"
-    );
-}
+        commune;
 
+    if(
+        tiers &&
+        (
+            tiers.nom ||
+            tiers.prenom ||
+            tiers.bureau ||
+            tiers.assurance
+        )
+    ){
+
+        resultat +=
+        "-" +
+        (tiers.nom || "");
+
+        if(tiers.prenom){
+            resultat +=
+            " " +
+            tiers.prenom;
+        }
+
+        if(tiers.bureau){
+            resultat +=
+            "-" +
+            tiers.bureau;
+        }
+
+        if(tiers.assurance){
+            resultat +=
+            "-" +
+            tiers.assurance;
+        }
+    }
+
+    return resultat + ".pdf";
+}
+const tiers =
+extraireTiers(texte);
 
 function afficherResultat(
 zone,
