@@ -134,10 +134,15 @@ const tiers =
 extraireTiers(texte);
 
 const nomFinal =
-"Nom=" + assure.nom +
-" | Prenom=" + assure.prenom +
-" | Commune=" + commune;
-
+construireNom(
+    type,
+    date,
+    numero,
+    assure.nom,
+    assure.prenom,
+    commune,
+    tiers
+);
 
             afficherResultat(
                 zone,
@@ -335,12 +340,55 @@ function extraireTiers(texte){
 
     const bloc =
     texte.match(
-        /(Partie impliquée|Tiers|Partie adverse)[\s\S]{0,1500}/i
+        /(Partie impliquée|Partie adverse|Tiers|Compagnie adverse)[\s\S]{0,2500}/i
     );
 
     if(!bloc){
         return tiers;
     }
+
+    const contenu = bloc[0];
+
+    const assuranceMatch =
+    contenu.match(
+        /(Ethias|AG Insurance|AXA|P&V|Belfius|DVV|Yuzzu|KBC)/i
+    );
+
+    if(assuranceMatch){
+        tiers.assurance =
+        assuranceMatch[1].trim();
+    }
+
+    const bureauMatch =
+    contenu.match(
+        /(CED|DEKRA|RMS|Crawford|Sedgwick|Vanbreda)/i
+    );
+
+    if(bureauMatch){
+        tiers.bureau =
+        bureauMatch[1].trim();
+    }
+
+    const personneMatch =
+    contenu.match(
+        /\b([A-Z]{2,}(?:\s+[A-Z]{2,})*)\s+([A-Z][a-zà-ÿ\-]+)/m
+    );
+
+    if(personneMatch){
+
+        tiers.nom =
+        personneMatch[1]
+        .trim()
+        .toUpperCase();
+
+        tiers.prenom =
+        personneMatch[2]
+        .trim();
+    }
+
+    return tiers;
+}
+
 
     const contenu = bloc[0];
 
@@ -422,23 +470,32 @@ tiers
         )
     ){
 
-        resultat +=
-        "-" +
-        (tiers.nom || "");
+        if(
+            tiers.nom ||
+            tiers.prenom
+        ){
 
-        if(tiers.prenom){
             resultat +=
-            " " +
-            tiers.prenom;
+            "-" +
+            (tiers.nom || "");
+
+            if(tiers.prenom){
+
+                resultat +=
+                " " +
+                tiers.prenom;
+            }
         }
 
         if(tiers.bureau){
+
             resultat +=
             "-" +
             tiers.bureau;
         }
 
         if(tiers.assurance){
+
             resultat +=
             "-" +
             tiers.assurance;
@@ -447,15 +504,6 @@ tiers
 
     return resultat + ".pdf";
 }
-const tiers =
-extraireTiers(texte);
-alert(
-"TEXTE TROUVÉ POUR LE TIERS :\n\n" +
-texte.match(
- /(Partie impliquée|Tiers|Partie adverse)[\s\S]{0,1000}/i
-)?.[0]
-);
-
 
 function afficherResultat(
 zone,
