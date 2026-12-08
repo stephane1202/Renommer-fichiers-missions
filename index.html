@@ -118,12 +118,22 @@ async function analyser(){
             const date =
             extraireDate(texte);
 
-            const nomFinal =
-            construireNom(
-                type,
-                date,
-                numero
-            );
+            const assure =
+extraireAssure(texte);
+
+const commune =
+extraireCommune(texte);
+
+const nomFinal =
+construireNom(
+    type,
+    date,
+    numero,
+    assure.nom,
+    assure.prenom,
+    commune
+);
+
 
             afficherResultat(
                 zone,
@@ -251,16 +261,27 @@ function extraireDate(texte){
 function construireNom(
 type,
 date,
-numero
+numero,
+nom,
+prenom,
+commune
 ){
 
     return (
-      (type ? type + "-" : "") +
-      date +
-      "-" +
-      numero
+        (type ? type + "-" : "") +
+        date +
+        "-" +
+        numero +
+        "-" +
+        nom +
+        " " +
+        prenom +
+        "-" +
+        commune +
+        ".pdf"
     );
 }
+
 
 function afficherResultat(
 zone,
