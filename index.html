@@ -389,55 +389,6 @@ function extraireTiers(texte){
     return tiers;
 }
 
-
-    const contenu = bloc[0];
-
-    const nomMatch =
-    contenu.match(
-        /Nom\s*:\s*([A-Z\- ]+)/i
-    );
-
-    const prenomMatch =
-    contenu.match(
-        /Prénom\s*:\s*([A-Za-zÀ-ÿ\-]+)/i
-    );
-
-    const bureauMatch =
-    contenu.match(
-        /(CED|DEKRA|RMS|Crawford|Sedgwick|Vanbreda)/i
-    );
-
-    const assuranceMatch =
-    contenu.match(
-        /(Ethias|AG Insurance|AXA|P&V|Belfius|DVV|Yuzzu|KBC)/i
-    );
-
-    if(nomMatch){
-        tiers.nom =
-        nomMatch[1]
-        .trim()
-        .toUpperCase();
-    }
-
-    if(prenomMatch){
-        tiers.prenom =
-        prenomMatch[1]
-        .trim();
-    }
-
-    if(bureauMatch){
-        tiers.bureau =
-        bureauMatch[1].trim();
-    }
-
-    if(assuranceMatch){
-        tiers.assurance =
-        assuranceMatch[1].trim();
-    }
-
-    return tiers;
-}
-
 function construireNom(
 type,
 date,
