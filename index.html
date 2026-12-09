@@ -326,74 +326,63 @@ function extraireTiers(texte){
     };
 
     const blocs =
-    texte.split(/Partie impliquée/i);
+        texte.split(/Partie impliquée/i).slice(1);
 
-    for(const bloc of blocs){
+    for(const blocBrut of blocs){
+
+        const bloc =
+            blocBrut.split(
+                /(?=Partie impliquée|Conditions particulières|Circonstances et commentaires|Remarque\s*:|Nous vous prions)/i
+            )[0];
+
+        const nomMatch =
+            bloc.match(
+                /Nom\s*:?\s*(.+?)(?=\s+Adresse\s*:?\s*|\s+Rôle\s*:?\s*|\s+Téléphone\s*:?\s*|\s+GSM\s*:?\s*|\s+Référence\s*:?\s*|$)/i
+            );
 
         const roleMatch =
-        bloc.match(
-            /Rôle\s+([^\n]+)/i
-        );
-
-        const role =
-        roleMatch
-        ? roleMatch[1]
-        : "";
-
-       const nomMatch =
-bloc.match(
-    /Nom\s+(.+?)\s+Adresse/i
-);
+            bloc.match(
+                /Rôle\s*:?\s*(.+?)(?=\s+Téléphone\s*:?\s*|\s+GSM\s*:?\s*|\s+Référence\s*:?\s*|$)/i
+            );
 
         const nomTrouve =
-nomMatch
-? nomMatch[1]
-    .replace(/\s+/g," ")
-    .trim()
-: "";
+            nomMatch
+            ? nomMatch[1].replace(/\s+/g," ").trim()
+            : "";
 
-        if(
-            /Assureur Tiers/i.test(role)
-        ){
+        const role =
+            roleMatch
+            ? roleMatch[1].replace(/\s+/g," ").trim()
+            : "";
+
+        if(!nomTrouve || !role){
+            continue;
+        }
+
+        if(/Assureur\s+Tiers/i.test(role)){
 
             tiers.assurance =
-            nomTrouve
-            .replace(/\s*\(.*?\)/g,"")
-            .trim();
+                nomTrouve
+                .replace(/\s*\(.*?\)\s*/g," ")
+                .trim();
         }
 
         else if(
-            /Responsible Expert Tiers/i.test(role)
+            /(Responsible|Responsable)\s+Expert\s+Tiers/i.test(role)
         ){
 
-            tiers.bureau =
-            nomTrouve.trim();
+            tiers.bureau = nomTrouve;
         }
 
         else if(
-            /Propriétaire,\s*Sinistré/i.test(role) ||
-            /Sinistré,\s*Tiers victime/i.test(role)
+            /Réparateur|Inspecteur/i.test(role)
         ){
 
-            const morceaux =
-            nomTrouve.split(/\s+/);
-
-            if(morceaux.length >= 2){
-
-                tiers.prenom =
-                morceaux[0];
-
-                tiers.nom =
-                morceaux
-                .slice(1)
-                .join(" ")
-                .toUpperCase();
-            }
+            continue;
         }
-    }
 
-    return tiers;
-}
+        else if(
+            /Tiers\s+Responsable|Tiers\s
 
 function construireNom(
 type,
