@@ -393,6 +393,73 @@ function extraireTiers(texte){
     return tiers;
 }
 
+function construireNom(
+type,
+date,
+numero,
+nom,
+prenom,
+commune,
+tiers
+){
+
+    let resultat =
+        (type ? type + "-" : "") +
+        date +
+        "-" +
+        numero +
+        "-" +
+        nom +
+        " " +
+        prenom +
+        "-" +
+        commune;
+
+    if(
+        tiers &&
+        (
+            tiers.nom ||
+            tiers.prenom ||
+            tiers.bureau ||
+            tiers.assurance
+        )
+    ){
+
+        if(
+            tiers.nom ||
+            tiers.prenom
+        ){
+
+            resultat +=
+            "-Tiers " +
+            (tiers.nom || "");
+
+            if(tiers.prenom){
+
+                resultat +=
+                " " +
+                tiers.prenom;
+            }
+        }
+
+        if(tiers.bureau){
+
+            resultat +=
+            "-" +
+            tiers.bureau;
+        }
+
+        if(tiers.assurance){
+
+            resultat +=
+            "-" +
+            tiers.assurance;
+        }
+    }
+
+    return resultat + ".pdf";
+}
+
 function afficherResultat(
 zone,
 nomFinal
