@@ -382,7 +382,44 @@ function extraireTiers(texte){
         }
 
         else if(
-            /Tiers\s+Responsable|Tiers\s
+            /Tiers\s+Responsable|Tiers\s+Victime|Propriétaire\s*,?\s*Sinistré|Sinistré\s*,?\s*Tiers/i.test(role)
+        ){
+
+            const mots =
+                nomTrouve.split(/\s+/).filter(Boolean);
+
+            if(mots.length >= 2){
+
+                const premierMajuscule =
+                    mots[0] === mots[0].toUpperCase();
+
+                const secondMajuscule =
+                    mots[1] === mots[1].toUpperCase();
+
+                if(premierMajuscule && !secondMajuscule){
+
+                    tiers.nom =
+                        mots[0].toUpperCase();
+
+                    tiers.prenom =
+                        mots.slice(1).join(" ");
+                }
+                else{
+
+                    tiers.prenom =
+                        mots[0];
+
+                    tiers.nom =
+                        mots.slice(1)
+                        .join(" ")
+                        .toUpperCase();
+                }
+            }
+        }
+    }
+
+    return tiers;
+}
 
 function construireNom(
 type,
