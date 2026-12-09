@@ -340,15 +340,17 @@ function extraireTiers(texte){
         ? roleMatch[1]
         : "";
 
-        const nomMatch =
-        bloc.match(
-            /Nom\s+([^\n]+)/i
-        );
+       const nomMatch =
+bloc.match(
+    /Nom\s+(.+?)\s+Adresse/i
+);
 
         const nomTrouve =
-        nomMatch
-        ? nomMatch[1].trim()
-        : "";
+nomMatch
+? nomMatch[1]
+    .replace(/\s+/g," ")
+    .trim()
+: "";
 
         if(
             /Assureur Tiers/i.test(role)
