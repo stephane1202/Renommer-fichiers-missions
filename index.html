@@ -124,12 +124,6 @@ extraireAssure(texte);
 const commune =
 extraireCommune(texte);
             
-alert(
-"Nom = " + assure.nom +
-"\nPrénom = " + assure.prenom +
-"\nCommune = " + commune
-);
-
 const tiers =
 extraireTiers(texte);
 
@@ -208,23 +202,26 @@ function extraireTypeMission(texte){
 
     const bloc =
     texte.match(
-      /Remarque[\s\S]{0,800}/i
+        /Remarque[\s\S]{0,1500}/i
     );
 
     if(!bloc){
         return "";
     }
 
-    const contenu =
-    bloc[0].toUpperCase();
+    const contenu = bloc[0];
 
-    if(contenu.includes("SOD")){
+    if(/\bSOD\b/i.test(contenu)){
         return "SOD";
     }
 
-    if(contenu.includes("RAD")){
+    if(/\bRAD\b/i.test(contenu)){
         return "RAD";
     }
+
+    return "";
+}
+
 
     return "";
 }
@@ -315,18 +312,12 @@ function extraireCommune(texte){
     );
 
     if(!match){
-        return "Commune";
+        return "COMMUNE";
     }
 
     return match[1]
-    .toLowerCase()
-    .split('-')
-    .map(
-        mot =>
-        mot.charAt(0).toUpperCase() +
-        mot.slice(1)
-    )
-    .join('-');
+        .trim()
+        .toUpperCase();
 }
 
 function extraireTiers(texte){
@@ -338,122 +329,149 @@ function extraireTiers(texte){
         assurance: ""
     };
 
-    const bloc =
-    texte.match(
-        /(Partie impliquée|Partie adverse|Tiers|Compagnie adverse)[\s\S]{0,2500}/i
-    );
+    const blocs =
+    texte.split(/Partie impliquée/i);
 
-    if(!bloc){
-        return tiers;
-    }
+    for(const bloc of blocs){
 
-    const contenu = bloc[0];
+        const roleMatch =
+        bloc.match(
+            /Rôle\s+([^\n]+)/i
+        );
 
-    const assuranceMatch =
-    contenu.match(
-        /(Ethias|AG Insurance|AXA|P&V|Belfius|DVV|Yuzzu|KBC)/i
-    );
+        const role =
+        roleMatch
+        ? roleMatch[1]
+        : "";
 
-    if(assuranceMatch){
-        tiers.assurance =
-        assuranceMatch[1].trim();
-    }
+        const nomMatch =
+        bloc.match(
+            /Nom\s+([^\n]+)/i
+        );
 
-    const bureauMatch =
-    contenu.match(
-        /(CED|DEKRA|RMS|Crawford|Sedgwick|Vanbreda)/i
-    );
+        const nomTrouve =
+        nomMatch
+        ? nomMatch[1].trim()
+        : "";
 
-    if(bureauMatch){
-        tiers.bureau =
-        bureauMatch[1].trim();
-    }
+        if(
+            /Assureur Tiers/i.test(role)
+        ){
 
-    const personneMatch =
-    contenu.match(
-        /\b([A-Z]{2,}(?:\s+[A-Z]{2,})*)\s+([A-Z][a-zà-ÿ\-]+)/m
-    );
+            tiers.assurance =
+            nomTrouve
+            .replace(/\s*\(.*?\)/g,"")
+            .trim();
+        }
 
-    if(personneMatch){
+        else if(
+            /Responsible Expert Tiers/i.test(role)
+        ){
 
-        tiers.nom =
-        personneMatch[1]
-        .trim()
-        .toUpperCase();
+            tiers.bureau =
+            nomTrouve.trim();
+        }
 
-        tiers.prenom =
-        personneMatch[2]
-        .trim();
+        else if(
+            /Propriétaire,\s*Sinistré/i.test(role) ||
+            /Sinistré,\s*Tiers victime/i.test(role)
+        ){
+
+            const morceaux =
+            nomTrouve.split(/\s+/);
+
+            if(morceaux.length >= 2){
+
+                tiers.prenom =
+                morceaux[0];
+
+                tiers.nom =
+                morceaux
+                .slice(1)
+                .join(" ")
+                .toUpperCase();
+            }
+        }
     }
 
     return tiers;
 }
 
-function construireNom(
-type,
-date,
-numero,
-nom,
-prenom,
-commune,
-tiers
-){
+function extraireTiers(texte){
 
-    let resultat =
-        (type ? type + "-" : "") +
-        date +
-        "-" +
-        numero +
-        "-" +
-        nom +
-        " " +
-        prenom +
-        "-" +
-        commune;
+    const tiers = {
+        nom: "",
+        prenom: "",
+        bureau: "",
+        assurance: ""
+    };
 
-    if(
-        tiers &&
-        (
-            tiers.nom ||
-            tiers.prenom ||
-            tiers.bureau ||
-            tiers.assurance
-        )
-    ){
+    const blocs =
+    texte.split(/Partie impliquée/i);
+
+    for(const bloc of blocs){
+
+        const roleMatch =
+        bloc.match(
+            /Rôle\s+([^\n]+)/i
+        );
+
+        const role =
+        roleMatch
+        ? roleMatch[1]
+        : "";
+
+        const nomMatch =
+        bloc.match(
+            /Nom\s+([^\n]+)/i
+        );
+
+        const nomTrouve =
+        nomMatch
+        ? nomMatch[1].trim()
+        : "";
 
         if(
-            tiers.nom ||
-            tiers.prenom
+            /Assureur Tiers/i.test(role)
         ){
 
-            resultat +=
-            "-" +
-            (tiers.nom || "");
+            tiers.assurance =
+            nomTrouve
+            .replace(/\s*\(.*?\)/g,"")
+            .trim();
+        }
 
-            if(tiers.prenom){
+        else if(
+            /Responsible Expert Tiers/i.test(role)
+        ){
 
-                resultat +=
-                " " +
-                tiers.prenom;
+            tiers.bureau =
+            nomTrouve.trim();
+        }
+
+        else if(
+            /Propriétaire,\s*Sinistré/i.test(role) ||
+            /Sinistré,\s*Tiers victime/i.test(role)
+        ){
+
+            const morceaux =
+            nomTrouve.split(/\s+/);
+
+            if(morceaux.length >= 2){
+
+                tiers.prenom =
+                morceaux[0];
+
+                tiers.nom =
+                morceaux
+                .slice(1)
+                .join(" ")
+                .toUpperCase();
             }
-        }
-
-        if(tiers.bureau){
-
-            resultat +=
-            "-" +
-            tiers.bureau;
-        }
-
-        if(tiers.assurance){
-
-            resultat +=
-            "-" +
-            tiers.assurance;
         }
     }
 
-    return resultat + ".pdf";
+    return tiers;
 }
 
 function afficherResultat(
